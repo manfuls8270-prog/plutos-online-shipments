@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>온라인 판매 출하량 집계 — 플루토스</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --text: #182026;
+    --muted: #5c6873;
+    --subtle: #8a95a0;
+    --border: #e3e7ec;
+    --c0: #2563eb;
+    --c1: #eab308;
+    --c2: #06b6d4;
+    --c3: #94a3b8;
+    --accent-bg: #eff6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .seg {
+    display: inline-flex;
+    background: #e9edf2;
+    padding: 3px;
+    border-radius: 10px;
+    gap: 2px;
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .seg button.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    margin: 0 0 4px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .card .caption {
+    margin: 0 0 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .summary-text {
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .metric {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #fafbfc;
+  }
+  .metric .label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .metric .val {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .metric .detail {
+    font-size: 12px;
+    color: var(--subtle);
+    margin-top: 2px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .bar-row {
+    margin-bottom: 12px;
+  }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 5px;
+  }
+  .bar-head .name { font-weight: 600; }
+  .bar-head .num { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar-track {
+    height: 10px;
+    background: #eef1f5;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: #94a3b8;
+    transition: width 0.25s ease;
+  }
+  .bar-row.top .bar-fill { background: var(--c0); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  th, td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+    white-space: nowrap;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    background: #fafbfc;
+  }
+  tr.total-row td {
+    font-weight: 700;
+    background: #f3f6fa;
+    border-top: 1.5px solid #cbd5e1;
+    border-bottom: none;
+  }
+  tr.highlight td { font-weight: 600; }
+  .table-scroll { overflow-x: auto; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .chart-box {
+    width: 100%;
+    overflow-x: auto;
+  }
+  svg { display: block; width: 100%; height: auto; }
+  details summary {
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 700;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after {
+    content: "펼치기 ▾";
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  details[open] summary::after { content: "접기 ▴"; }
+  details .table-scroll { margin-top: 14px; }
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--subtle);
+    margin-top: 24px;
+  }
+  @media (max-width: 760px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .grid-2 { grid-template-columns: 1fr; }
+    h1 { font-size: 20px; }
+    .metric .val { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>온라인 판매 출하량 집계</h1>
+      <p class="sub">플루토스 공지방 사방넷 송장 전 출하량 기준 · 시트 「온라인_출하량_등급별」 (2026-12-16 반영)</p>
+    </div>
+    <div class="controls">
+      <div class="seg" id="periodSeg">
+        <button data-val="month" class="active">최근 한 달</button>
+        <button data-val="dec">12월</button>
+        <button data-val="nov">11월</button>
+        <button data-val="all">전체</button>
+      </div>
+      <div class="seg" id="unitSeg">
+        <button data-val="boxes" class="active">박스</button>
+        <button data-val="kg">kg</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2 id="summaryTitle">최근 한 달 요약 (11/17~12/17)</h2>
+    <p class="summary-text" id="summaryText"></p>
+    <div class="metrics" id="metricsBox"></div>
+  </section>
+
+  <section class="card">
+    <h2>상품별 판매 집계</h2>
+    <p class="caption">중소과는 소과 5kg에 합산한 기준입니다.</p>
+    <div class="grid-2">
+      <div id="barsBox"></div>
+      <div class="table-scroll" id="prodTableBox"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>일별 판매량 추이</h2>
+    <p class="caption" id="trendCaption">출하가 발생한 날짜 기준 (박스)</p>
+    <div class="chart-box" id="lineChartBox"></div>
+  </section>
+
+  <section class="card">
+    <h2>일별 주요 상품 구성 추이</h2>
+    <p class="caption">상위 3개 품목과 기타(로얄 2.5kg·대과 5kg·지안 오이 10kg) 누적 막대</p>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--c0)"></i>소과 5kg</span>
+      <span><i class="swatch" style="background:var(--c1)"></i>못난이 5kg</span>
+      <span><i class="swatch" style="background:var(--c2)"></i>로얄 5kg</span>
+      <span><i class="swatch" style="background:var(--c3)"></i>기타</span>
+    </div>
+    <div class="chart-box" id="stackChartBox"></div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>일자별 상세 내역</summary>
+      <div class="table-scroll" id="dailyTableBox"></div>
+    </details>
+  </section>
+
+  <footer>농업회사법인 주식회사 플루토스 · 온라인 출하량 집계 리포트</footer>
+</div>
+
+<script>
+const SHIPMENTS = [
+  { date: "2026-10-12", item: "토마토", grade: "로얄", spec: "2.5", boxes: 7, kg: 17.5 },
+  { date: "2026-10-12", item: "토마토", grade: "로얄", spec: "5", boxes: 11, kg: 55 },
+  { date: "2026-10-12", item: "토마토", grade: "못난이", spec: "5", boxes: 6, kg: 30 },
+  { date: "2026-10-13", item: "토마토", grade: "로얄", spec: "2.5", boxes: 8, kg: 20 },
+  { date: "2026-10-13", item: "토마토", grade: "로얄", spec: "5", boxes: 10, kg: 50 },
+  { date: "2026-10-13", item: "토마토", grade: "못난이", spec: "5", boxes: 5, kg: 25 },
+  { date: "2026-10-13", item: "토마토", grade: "소과", spec: "5", boxes: 1, kg: 5 },
+  { date: "2026-10-14", item: "토마토", grade: "로얄", spec: "2.5", boxes: 19, kg: 47.5 },
+  { date: "2026-10-14", item: "토마토", grade: "로얄", spec: "5", boxes: 20, kg: 100 },
+  { date: "2026-10-14", item: "토마토", grade: "못난이", spec: "5", boxes: 3, kg: 15 },
+  { date: "2026-10-14", item: "토마토", grade: "소과", spec: "5", boxes: 6, kg: 30 },
+  { date: "2026-10-15", item: "토마토", grade: "로얄", spec: "2.5", boxes: 11, kg: 27.5 },
+  { date: "2026-10-15", item: "토마토", grade: "로얄", spec: "5", boxes: 11, kg: 55 },
+  { date: "2026-10-15", item: "토마토", grade: "소과", spec: "5", boxes: 2, kg: 10 },
+  { date: "2026-10-19", item: "오이", grade: "지안", spec: "10", boxes: 12, kg: 120 },
+  { date: "2026-10-19", item: "토마토", grade: "로얄", spec: "5", boxes: 1, kg: 5 },
+  { date: "2026-10-19", item: "토마토", grade: "로얄", spec: "?", boxes: 22, kg: 0 },
+  { date: "2026-10-19", item: "토마토", grade: "소과", spec: "?", boxes: 17, kg: 0 },
+  { date: "2026-10-20", item: "?", grade: "더에셀", spec: "?", boxes: 2, kg: 0 },
+  { date: "2026-10-20", item: "오이", grade: "지안", spec: "10", boxes: 6, kg: 60 },
+  { date: "2026-10-21", item: "오이", grade: "지안", spec: "10", boxes: 1, kg: 10 },
+  { date: "2026-10-21", item: "토마토", grade: "대과", spec: "5", boxes: 1, kg: 5 },
+  { date: "2026-10-21", item: "토마토", grade: "로얄", spec: "2.5", boxes: 5, kg: 12.5 },
+  { date: "2026-10-21", item: "토마토", grade: "로얄", spec: "5", boxes: 12, kg: 60 },
+  { date: "2026-10-21", item: "토마토", grade: "못난이", spec: "5", boxes: 45, kg: 225 },
+  { date: "2026-10-21", item: "토마토", grade: "소과", spec: "5", boxes: 6, kg: 30 },
+  { date: "2026-10-22", item: "토마토", grade: "대과", spec: "5", boxes: 1, kg: 5 },
+  { date: "2026-10-22", item: "토마토", grade: "로얄", spec: "2.5", boxes: 1, kg: 2.5 },
+  { date: "2026-10-22", item: "토마토", grade: "로얄", spec: "5", boxes: 11, kg: 55 },
+  { date: "2026-10-22", item: "토마토", grade: "못난이", spec: "5", boxes: 8, kg: 40 },
+  { date: "2026-10-22", item: "토마토", grade: "소과", spec: "5", boxes: 2, kg: 10 },
+  { date: "2026-10-23", item: "오이", grade: "지안", spec: "10", boxes: 10, kg: 100 },
+  { date: "2026-10-26", item: "토마토", grade: "로얄", spec: "2.5", boxes: 8, kg: 20 },
+  { date: "2026-10-26", item: "토마토", grade: "로얄", spec: "5", boxes: 39, kg: 195 },
+  { date: "2026-10-26", item: "토마토", grade: "못난이", spec: "5", boxes: 16, kg: 80 },
+  { date: "2026-10-26", item: "토마토", grade: "소과", spec: "5", boxes: 17, kg: 85 },
+  { date: "2026-10-26", item: "오이", grade: "지안", spec: "10", boxes: 3, kg: 30 },
+  { date: "2026-10-28", item: "토마토", grade: "로얄", spec: "2.5", boxes: 3, kg: 7.5 },
+  { date: "2026-10-28", item: "토마토", grade: "로얄", spec: "5", boxes: 10, kg: 50 },
+  { date: "2026-10-28", item: "토마토", grade: "못난이", spec: "5", boxes: 9, kg: 45 },
+  { date: "2026-10-28", item: "토마토", grade: "소과", spec: "5", boxes: 12, kg: 60 },
+  { date: "2026-10-29", item: "토마토", grade: "로얄", spec: "2.5", boxes: 13, kg: 32.5 },
+  { date: "2026-10-29", item: "토마토", grade: "로얄", spec: "5", boxes: 4, kg: 20 },
+  { date: "2026-10-29", item: "토마토", grade: "못난이", spec: "5", boxes: 6, kg: 30 },
+  { date: "2026-10-29", item: "토마토", grade: "소과", spec: "5", boxes: 8, kg: 40 },
+  { date: "2026-10-29", item: "오이", grade: "지안", spec: "10", boxes: 12, kg: 120 },
+  { date: "2026-10-30", item: "오이", grade: "지안", spec: "10", boxes: 18, kg: 180 },
+  { date: "2026-11-01", item: "토마토", grade: "못난이", spec: "5", boxes: 189, kg: 945 },
+  { date: "2026-11-01", item: "토마토", grade: "?", spec: "?", boxes: 35, kg: 0 },
+  { date: "2026-11-02", item: "토마토", grade: "로얄", spec: "2.5", boxes: 9, kg: 22.5 },
+  { date: "2026-11-02", item: "토마토", grade: "못난이", spec: "5", boxes: 315, kg: 1575 },
+  { date: "2026-11-02", item: "토마토", grade: "로얄", spec: "5", boxes: 17, kg: 85 },
+  { date: "2026-11-02", item: "토마토", grade: "소과", spec: "5", boxes: 6, kg: 30 },
+  { date: "2026-11-02", item: "오이", grade: "지안", spec: "10", boxes: 26, kg: 260 },
+  { date: "2026-11-03", item: "토마토", grade: "로얄", spec: "2.5", boxes: 5, kg: 12.5 },
+  { date: "2026-11-03", item: "토마토", grade: "로얄", spec: "5", boxes: 5, kg: 25 },
+  { date: "2026-11-03", item: "토마토", grade: "못난이", spec: "5", boxes: 2, kg: 10 },
+  { date: "2026-11-03", item: "토마토", grade: "소과", spec: "5", boxes: 3, kg: 15 },
+  { date: "2026-11-03", item: "오이", grade: "지안", spec: "10", boxes: 46, kg: 460 },
+  { date: "2026-11-04", item: "토마토", grade: "로얄", spec: "2.5", boxes: 5, kg: 12.5 },
+  { date: "2026-11-04", item: "토마토", grade: "로얄", spec: "5", boxes: 6, kg: 30 },
+  { date: "2026-11-04", item: "토마토", grade: "못난이", spec: "5", boxes: 1, kg: 5 },
+  { date: "2026-11-04", item: "토마토", grade: "소과", spec: "5", boxes: 3, kg: 15 },
+  { date: "2026-11-04", item: "오이", grade: "지안", spec: "10", boxes: 16, kg: 160 },
+  { date: "2026-11-05", item: "토마토", grade: "로얄", spec: "2.5", boxes: 53, kg: 132.5 },
+  { date: "2026-11-05", item: "토마토", grade: "로얄", spec: "5", boxes: 30, kg: 150 },
+  { date: "2026-11-05", item: "토마토", grade: "못난이", spec: "5", boxes: 2, kg: 10 },
+  { date: "2026-11-05", item: "토마토", grade: "소과", spec: "5", boxes: 7, kg: 35 },
+  { date: "2026-11-05", item: "오이", grade: "지안", spec: "10", boxes: 29, kg: 290 },
+  { date: "2026-11-06", item: "토마토", grade: "로얄", spec: "2.5", boxes: 14, kg: 35 },
+  { date: "2026-11-06", item: "토마토", grade: "로얄", spec: "5", boxes: 9, kg: 45 },
+  { date: "2026-11-06", item: "토마토", grade: "못난이", spec: "5", boxes: 7, kg: 35 },
+  { date: "2026-11-06", item: "토마토", grade: "소과", spec: "5", boxes: 6, kg: 30 },
+  { date: "2026-11-06", item: "오이", grade: "지안", spec: "10", boxes: 37, kg: 370 },
+  { date: "2026-11-09", item: "토마토", grade: "로얄", spec: "2.5", boxes: 16, kg: 40 },
+  { date: "2026-11-09", item: "토마토", grade: "로얄", spec: "5", boxes: 15, kg: 75 },
+  { date: "2026-11-09", item: "토마토", grade: "못난이", spec: "5", boxes: 11, kg: 55 },
+  { date: "2026-11-09", item: "토마토", grade: "소과", spec: "5", boxes: 7, kg: 35 },
+  { date: "2026-11-10", item: "토마토", grade: "로얄", spec: "5", boxes: 6, kg: 30 },
+  { date: "2026-11-10", item: "토마토", grade: "못난이", spec: "5", boxes: 9, kg: 45 },
+  { date: "2026-11-10", item: "토마토", grade: "소과", spec: "5", boxes: 1, kg: 5 },
+  { date: "2026-11-12", item: "토마토", grade: "로얄", spec: "2.5", boxes: 3, kg: 7.5 },
+  { date: "2026-11-12", item: "토마토", grade: "로얄", spec: "5", boxes: 16, kg: 80 },
+  { date: "2026-11-12", item: "토마토", grade: "못난이", spec: "5", boxes: 10, kg: 50 },
+  { date: "2026-11-12", item: "토마토", grade: "소과", spec: "5", boxes: 4, kg: 20 },
+  { date: "2026-11-12", item: "토마토", grade: "대과", spec: "5", boxes: 1, kg: 5 },
+  { date: "2026-11-16", item: "토마토", grade: "로얄", spec: "2.5", boxes: 11, kg: 27.5 },
+  { date: "2026-11-16", item: "토마토", grade: "로얄", spec: "5", boxes: 7, kg: 35 },
+  { date: "2026-11-16", item: "토마토", grade: "못난이", spec: "5", boxes: 15, kg: 75 },
+  { date: "2026-11-16", item: "토마토", grade: "소과", spec: "5", boxes: 5, kg: 25 },
+  { date: "2026-11-18", item: "토마토", grade: "로얄", spec: "2.5", boxes: 1, kg: 2.5 },
+  { date: "2026-11-18", item: "토마토", grade: "로얄", spec: "5", boxes: 10, kg: 50 },
+  { date: "2026-11-18", item: "토마토", grade: "못난이", spec: "5", boxes: 3, kg: 15 },
+  { date: "2026-11-18", item: "토마토", grade: "소과", spec: "5", boxes: 2, kg: 10 },
+  { date: "2026-11-19", item: "토마토", grade: "로얄", spec: "2.5", boxes: 1, kg: 2.5 },
+  { date: "2026-11-19", item: "토마토", grade: "로얄", spec: "5", boxes: 8, kg: 40 },
+  { date: "2026-11-19", item: "토마토", grade: "못난이", spec: "5", boxes: 18, kg: 90 },
+  { date: "2026-11-19", item: "토마토", grade: "소과", spec: "5", boxes: 6, kg: 30 },
+  { date: "2026-11-20", item: "토마토", grade: "로얄", spec: "2.5", boxes: 1, kg: 2.5 },
+  { date: "2026-11-20", item: "토마토", grade: "로얄", spec: "5", boxes: 12, kg: 60 },
+  { date: "2026-11-20", item: "토마토", grade: "못난이", spec: "5", boxes: 28, kg: 140 },
+  { date: "2026-11-20", item: "토마토", grade: "소과", spec: "5", boxes: 20, kg: 100 },
+  { date: "2026-11-23", item: "토마토", grade: "로얄", spec: "2.5", boxes: 6, kg: 15 },
+  { date: "2026-11-23", item: "토마토", grade: "로얄", spec: "5", boxes: 34, kg: 170 },
+  { date: "2026-11-23", item: "토마토", grade: "못난이", spec: "5", boxes: 43, kg: 215 },
+  { date: "2026-11-23", item: "토마토", grade: "소과", spec: "5", boxes: 89, kg: 445 },
+  { date: "2026-11-23", item: "토마토", grade: "대과", spec: "5", boxes: 1, kg: 5 },
+  { date: "2026-11-23", item: "토마토", grade: "?", spec: "?", boxes: 1, kg: 0 },
+  { date: "2026-11-25", item: "토마토", grade: "로얄", spec: "2.5", boxes: 30, kg: 75 },
+  { date: "2026-11-25", item: "토마토", grade: "로얄", spec: "5", boxes: 39, kg: 195 },
+  { date: "2026-11-25", item: "토마토", grade: "못난이", spec: "5", boxes: 13, kg: 65 },
+  { date: "2026-11-25", item: "토마토", grade: "소과", spec: "5", boxes: 22, kg: 110 },
+  { date: "2026-11-25", item: "토마토", grade: "대과", spec: "5", boxes: 3, kg: 15 },
+  { date: "2026-11-26", item: "토마토", grade: "로얄", spec: "2.5", boxes: 2, kg: 5 },
+  { date: "2026-11-26", item: "토마토", grade: "로얄", spec: "5", boxes: 9, kg: 45 },
+  { date: "2026-11-26", item: "토마토", grade: "못난이", spec: "5", boxes: 43, kg: 215 },
+  { date: "2026-11-26", item: "토마토", grade: "소과", spec: "5", boxes: 10, kg: 50 },
+  { date: "2026-11-30", item: "토마토", grade: "로얄", spec: "2.5", boxes: 8, kg: 20 },
+  { date: "2026-11-30", item: "토마토", grade: "로얄", spec: "5", boxes: 41, kg: 205 },
+  { date: "2026-11-30", item: "토마토", grade: "못난이", spec: "5", boxes: 4, kg: 20 },
+  { date: "2026-11-30", item: "토마토", grade: "소과", spec: "5", boxes: 44, kg: 220 },
+  { date: "2026-11-30", item: "토마토", grade: "대과", spec: "5", boxes: 4, kg: 20 },
+  { date: "2026-12-02", item: "토마토", grade: "로얄", spec: "2.5", boxes: 11, kg: 27.5 },
+  { date: "2026-12-02", item: "토마토", grade: "로얄", spec: "5", boxes: 22, kg: 110 },
+  { date: "2026-12-02", item: "토마토", grade: "못난이", spec: "5", boxes: 6, kg: 30 },
+  { date: "2026-12-02", item: "토마토", grade: "소과", spec: "5", boxes: 46, kg: 230 },
+  { date: "2026-12-02", item: "토마토", grade: "대과", spec: "5", boxes: 3, kg: 15 },
+  { date: "2026-12-04", item: "토마토", grade: "로얄", spec: "2.5", boxes: 8, kg: 20 },
+  { date: "2026-12-04", item: "토마토", grade: "로얄", spec: "5", boxes: 13, kg: 65 },
+  { date: "2026-12-04", item: "토마토", grade: "못난이", spec: "5", boxes: 1, kg: 5 },
+  { date: "2026-12-04", item: "토마토", grade: "소과", spec: "5", boxes: 35, kg: 175 },
+  { date: "2026-12-04", item: "토마토", grade: "대과", spec: "5", boxes: 4, kg: 20 },
+  { date: "2026-12-07", item: "토마토", grade: "로얄", spec: "2.5", boxes: 10, kg: 25 },
+  { date: "2026-12-07", item: "토마토", grade: "로얄", spec: "5", boxes: 12, kg: 60 },
+  { date: "2026-12-07", item: "토마토", grade: "못난이", spec: "5", boxes: 8, kg: 40 },
+  { date: "2026-12-07", item: "토마토", grade: "소과", spec: "5", boxes: 40, kg: 200 },
+  { date: "2026-12-07", item: "토마토", grade: "대과", spec: "5", boxes: 2, kg: 10 },
+  { date: "2026-12-09", item: "토마토", grade: "로얄", spec: "2.5", boxes: 3, kg: 7.5 },
+  { date: "2026-12-09", item: "토마토", grade: "로얄", spec: "5", boxes: 22, kg: 110 },
+  { date: "2026-12-09", item: "토마토", grade: "못난이", spec: "5", boxes: 17, kg: 85 },
+  { date: "2026-12-09", item: "토마토", grade: "소과", spec: "5", boxes: 34, kg: 170 },
+  { date: "2026-12-09", item: "토마토", grade: "대과", spec: "5", boxes: 4, kg: 20 },
+  { date: "2026-12-10", item: "토마토", grade: "로얄", spec: "2.5", boxes: 1, kg: 2.5 },
+  { date: "2026-12-10", item: "토마토", grade: "로얄", spec: "5", boxes: 15, kg: 75 },
+  { date: "2026-12-10", item: "토마토", grade: "못난이", spec: "5", boxes: 17, kg: 85 },
+  { date: "2026-12-10", item: "토마토", grade: "소과", spec: "5", boxes: 10, kg: 50 },
+  { date: "2026-12-14", item: "토마토", grade: "로얄", spec: "2.5", boxes: 15, kg: 37.5 },
+  { date: "2026-12-14", item: "토마토", grade: "로얄", spec: "5", boxes: 33, kg: 165 },
+  { date: "2026-12-14", item: "토마토", grade: "못난이", spec: "5", boxes: 91, kg: 455 },
+  { date: "2026-12-14", item: "토마토", grade: "소과", spec: "5", boxes: 58, kg: 290 },
+  { date: "2026-12-14", item: "토마토", grade: "대과", spec: "5", boxes: 3, kg: 15 },
+  { date: "2026-12-16", item: "토마토", grade: "로얄", spec: "2.5", boxes: 2, kg: 5 },
+  { date: "2026-12-16", item: "토마토", grade: "로얄", spec: "5", boxes: 23, kg: 115 },
+  { date: "2026-12-16", item: "토마토", grade: "못난이", spec: "5", boxes: 57, kg: 285 },
+  { date: "2026-12-16", item: "토마토", grade: "소과", spec: "5", boxes: 36, kg: 180 },
+  { date: "2026-12-16", item: "토마토", grade: "대과", spec: "5", boxes: 6, kg: 30 }
+];
+
+const PERIODS = {
+  month: { label: "최근 한 달", range: "11/17~12/17", start: "2026-11-17", end: "2026-12-17" },
+  dec: { label: "12월", range: "12/1~12/16", start: "2026-12-01", end: "2026-12-17" },
+  nov: { label: "11월", range: "11/1~11/30", start: "2026-11-01", end: "2026-11-30" },
+  all: { label: "전체 누적", range: "10/12~12/16", start: "2026-10-01", end: "2026-12-31" }
+};
+
+let period = "month";
+let unit = "boxes";
+
+function fmt(n) {
+  return Number.isInteger(n)
+    ? n.toLocaleString("ko-KR")
+    : n.toLocaleString("ko-KR", { maximumFractionDigits: 1 });
+}
+function shortDate(iso) {
+  const [, m, d] = iso.split("-");
+  return `${Number(m)}/${Number(d)}`;
+}
+function prodName(r) {
+  if (r.item === "오이") return "지안 오이 10kg";
+  return `${r.grade} ${r.spec}kg`;
+}
+
+function render() {
+  const meta = PERIODS[period];
+  const unitLabel = unit === "boxes" ? "박스" : "kg";
+  const filtered = SHIPMENTS.filter(r => r.date >= meta.start && r.date <= meta.end);
+  const confirmed = filtered.filter(r => r.spec !== "?");
+  const unconfirmed = filtered.filter(r => r.spec === "?").reduce((a, r) => a + r.boxes, 0);
+
+  const prodMap = new Map();
+  const dayMap = new Map();
+  let totalBoxes = 0, totalKg = 0;
+
+  for (const r of confirmed) {
+    totalBoxes += r.boxes;
+    totalKg += r.kg;
+    const pn = prodName(r);
+    const p = prodMap.get(pn) || { name: pn, boxes: 0, kg: 0 };
+    p.boxes += r.boxes;
+    p.kg += r.kg;
+    prodMap.set(pn, p);
+
+    const d = dayMap.get(r.date) || {
+      date: r.date, boxes: 0, kg: 0,
+      sogwa: 0, ugly: 0, royal5: 0, other: 0,
+      sogwaKg: 0, uglyKg: 0, royal5Kg: 0, otherKg: 0,
+      royal25: 0, daegwa: 0, cucumber: 0
+    };
+    d.boxes += r.boxes;
+    d.kg += r.kg;
+    if (r.item === "토마토" && r.grade === "소과") { d.sogwa += r.boxes; d.sogwaKg += r.kg; }
+    else if (r.item === "토마토" && r.grade === "못난이") { d.ugly += r.boxes; d.uglyKg += r.kg; }
+    else if (r.item === "토마토" && r.grade === "로얄" && r.spec === "5") { d.royal5 += r.boxes; d.royal5Kg += r.kg; }
+    else {
+      d.other += r.boxes; d.otherKg += r.kg;
+      if (r.item === "토마토" && r.grade === "로얄" && r.spec === "2.5") d.royal25 += r.boxes;
+      if (r.item === "토마토" && r.grade === "대과") d.daegwa += r.boxes;
+      if (r.item === "오이") d.cucumber += r.boxes;
+    }
+    dayMap.set(r.date, d);
+  }
+
+  const products = Array.from(prodMap.values()).sort((a, b) =>
+    unit === "boxes" ? b.boxes - a.boxes : b.kg - a.kg
+  );
+  const daily = Array.from(dayMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+  const maxDay = daily.reduce((best, c) => ((unit === "boxes" ? c.boxes > best.boxes : c.kg > best.kg) ? c : best), daily[0]);
+  const top = products[0];
+  const topShare = top && totalBoxes ? ((top.boxes / totalBoxes) * 100).toFixed(1) : "0.0";
+  const avgB = daily.length ? Math.round((totalBoxes / daily.length) * 10) / 10 : 0;
+  const avgK = daily.length ? Math.round((totalKg / daily.length) * 10) / 10 : 0;
+
+  document.getElementById("summaryTitle").textContent = `${meta.label} 요약 (${meta.range})`;
+  document.getElementById("summaryText").textContent =
+    `${meta.label}(${meta.range}) 동안 출하가 기록된 날은 총 ${daily.length}일이며, 확정 출하량은 ${fmt(totalBoxes)}박스(${fmt(totalKg)}kg)입니다. ` +
+    `${top.name}이(가) ${fmt(top.boxes)}박스(${topShare}%)로 가장 많이 나갔고, 하루 최다 출하일은 ${shortDate(maxDay.date)}(${fmt(maxDay.boxes)}박스·${fmt(maxDay.kg)}kg)입니다.` +
+    (unconfirmed > 0 ? ` 등급·규격 미표기 미확정분 ${fmt(unconfirmed)}박스는 중량에서 제외했습니다.` : "");
+
+  document.getElementById("metricsBox").innerHTML = `
+    <div class="metric"><div class="label">확정 출하량</div><div class="val">${fmt(totalBoxes)}박스</div><div class="detail">${unconfirmed > 0 ? `미확정 ${unconfirmed}박스 별도` : "미확정 없음"}</div></div>
+    <div class="metric"><div class="label">확정 총 중량</div><div class="val">${fmt(totalKg)}kg</div><div class="detail">출하일 ${daily.length}일 합계</div></div>
+    <div class="metric"><div class="label">출하일 평균</div><div class="val">${fmt(avgB)}박스</div><div class="detail">일평균 ${fmt(avgK)}kg</div></div>
+    <div class="metric"><div class="label">최다 판매 상품</div><div class="val">${top.name}</div><div class="detail">${fmt(top.boxes)}박스 (${topShare}%)</div></div>
+  `;
+
+  const maxProdVal = Math.max(...products.map(p => unit === "boxes" ? p.boxes : p.kg), 1);
+  document.getElementById("barsBox").innerHTML = products.map((p, idx) => {
+    const val = unit === "boxes" ? p.boxes : p.kg;
+    const share = unit === "boxes" ? (p.boxes / totalBoxes * 100) : (p.kg / totalKg * 100);
+    const pctW = (val / maxProdVal) * 100;
+    return `
+      <div class="bar-row ${idx === 0 ? "top" : ""}">
+        <div class="bar-head">
+          <span class="name">${p.name}</span>
+          <span class="num">${fmt(val)}${unitLabel} (${share.toFixed(1)}%)</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pctW.toFixed(1)}%"></div></div>
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("prodTableBox").innerHTML = `
+    <table>
+      <thead><tr><th>상품</th><th>박스</th><th>중량 (kg)</th><th>박스 비중</th></tr></thead>
+      <tbody>
+        ${products.map((p, i) => `
+          <tr class="${i === 0 ? "highlight" : ""}">
+            <td>${p.name}</td>
+            <td>${fmt(p.boxes)}</td>
+            <td>${fmt(p.kg)}</td>
+            <td>${((p.boxes / totalBoxes) * 100).toFixed(1)}%</td>
+          </tr>
+        `).join("")}
+        <tr class="total-row">
+          <td>확정 합계</td>
+          <td>${fmt(totalBoxes)}</td>
+          <td>${fmt(totalKg)}</td>
+          <td>100.0%</td>
+        </tr>
+      </tbody>
+    </table>
+  `;
+
+  document.getElementById("trendCaption").textContent = `출하가 발생한 날짜 기준 (${unitLabel})`;
+  renderLineChart(daily, unitLabel);
+  renderStackChart(daily, unitLabel);
+
+  document.getElementById("dailyTableBox").innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>날짜</th><th>소과 5kg</th><th>못난이 5kg</th><th>로얄 5kg</th>
+          <th>로얄 2.5kg</th><th>대과 5kg</th><th>오이 10kg</th><th>합계 박스</th><th>합계 kg</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${[...daily].reverse().map(d => `
+          <tr>
+            <td>${shortDate(d.date)}</td>
+            <td>${fmt(d.sogwa)}</td><td>${fmt(d.ugly)}</td><td>${fmt(d.royal5)}</td>
+            <td>${fmt(d.royal25)}</td><td>${fmt(d.daegwa)}</td><td>${fmt(d.cucumber)}</td>
+            <td><strong>${fmt(d.boxes)}</strong></td><td><strong>${fmt(d.kg)}</strong></td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderLineChart(daily, unitLabel) {
+  const W = 960, H = 260, padL = 54, padR = 24, padT = 20, padB = 34;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const vals = daily.map(d => unit === "boxes" ? d.boxes : d.kg);
+  const maxV = Math.ceil((Math.max(...vals, 10) * 1.15) / 10) * 10;
+  const n = daily.length;
+  const xAt = i => n === 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW;
+  const yAt = v => padT + plotH - (v / maxV) * plotH;
+
+  let grid = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = Math.round((maxV * k) / 4);
+    const y = yAt(v);
+    grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e3e7ec" stroke-width="1" />`;
+    grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#8a95a0">${fmt(v)}</text>`;
+  }
+
+  const pts = vals.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(" ");
+  const area = `${padL},${padT + plotH} ${pts} ${xAt(n - 1).toFixed(1)},${padT + plotH}`;
+
+  const step = n <= 8 ? 1 : Math.ceil((n - 1) / 5);
+  let xLabels = "";
+  let dots = "";
+  daily.forEach((d, i) => {
+    const x = xAt(i), y = yAt(vals[i]);
+    if (i === 0 || i === n - 1 || i % step === 0) {
+      xLabels += `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#5c6873">${shortDate(d.date)}</text>`;
+    }
+    dots += `<circle cx="${x}" cy="${y}" r="4" fill="#2563eb" stroke="#fff" stroke-width="1.5"><title>${shortDate(d.date)}: ${fmt(vals[i])}${unitLabel}</title></circle>`;
+    if (n <= 15) {
+      dots += `<text x="${x}" y="${y - 9}" text-anchor="middle" font-size="11" font-weight="600" fill="#182026">${fmt(vals[i])}</text>`;
+    }
+  });
+
+  document.getElementById("lineChartBox").innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="일별 판매량 추이">
+      ${grid}
+      <polygon points="${area}" fill="#2563eb" fill-opacity="0.10" />
+      <polyline points="${pts}" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+      ${dots}
+      ${xLabels}
+    </svg>
+  `;
+}
+
+function renderStackChart(daily, unitLabel) {
+  const W = 960, H = 250, padL = 54, padR = 20, padT = 16, padB = 34;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const totals = daily.map(d => unit === "boxes" ? d.boxes : d.kg);
+  const maxV = Math.ceil((Math.max(...totals, 10) * 1.15) / 10) * 10;
+  const n = daily.length;
+  const slot = plotW / Math.max(n, 1);
+  const barW = Math.min(34, Math.max(8, slot * 0.62));
+  const yAt = v => padT + plotH - (v / maxV) * plotH;
+
+  let grid = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = Math.round((maxV * k) / 4);
+    const y = yAt(v);
+    grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e3e7ec" stroke-width="1" />`;
+    grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#8a95a0">${fmt(v)}</text>`;
+  }
+
+  const step = n <= 14 ? 1 : Math.ceil((n - 1) / 7);
+  let bars = "";
+  let xLabels = "";
+  daily.forEach((d, i) => {
+    const cx = padL + slot * i + slot / 2;
+    const x = cx - barW / 2;
+    const segs = [
+      { v: unit === "boxes" ? d.sogwa : d.sogwaKg, c: "#2563eb", name: "소과 5kg" },
+      { v: unit === "boxes" ? d.ugly : d.uglyKg, c: "#eab308", name: "못난이 5kg" },
+      { v: unit === "boxes" ? d.royal5 : d.royal5Kg, c: "#06b6d4", name: "로얄 5kg" },
+      { v: unit === "boxes" ? d.other : d.otherKg, c: "#94a3b8", name: "기타" }
+    ];
+    let acc = 0;
+    for (const s of segs) {
+      if (s.v <= 0) continue;
+      const y1 = yAt(acc + s.v);
+      const y0 = yAt(acc);
+      bars += `<rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, y0 - y1).toFixed(1)}" fill="${s.c}"><title>${shortDate(d.date)} ${s.name}: ${fmt(s.v)}${unitLabel}</title></rect>`;
+      acc += s.v;
+    }
+    if (i === 0 || i === n - 1 || i % step === 0) {
+      xLabels += `<text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#5c6873">${shortDate(d.date)}</text>`;
+    }
+  });
+
+  document.getElementById("stackChartBox").innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="일별 주요 상품 구성 추이">
+      ${grid}
+      ${bars}
+      ${xLabels}
+    </svg>
+  `;
+}
+
+document.querySelectorAll("#periodSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#periodSeg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    period = btn.dataset.val;
+    render();
+  });
+});
+document.querySelectorAll("#unitSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#unitSeg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    unit = btn.dataset.val;
+    render();
+  });
+});
+
+render();
+</script>
+</body>
+</html>
